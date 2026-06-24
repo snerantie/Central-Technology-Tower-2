@@ -4,13 +4,14 @@ Proves the four legs of the architecture work together:
 
     1. Read a single issue from Jira Cloud.
     2. Ask Bedrock Nova Lite for a two-sentence executive summary.
-    3. Render the result as an Adaptive Card.
-    4. Post it to a Teams channel via a Workflow webhook.
+    3. Render the result as an HTML message body.
+    4. Post it to a Teams channel via a Power Automate webhook flow.
 
 When this runs cleanly, the foundation for every later phase is in place.
 """
 from __future__ import annotations
 
+import html
 import logging
 from typing import Any
 
@@ -94,58 +95,19 @@ def _post_to_teams(
     input_tokens: int,
     output_tokens: int,
 ) -> None:
-    logger.info("Posting Adaptive Card to Teams")
+    logger.info("Posting message to Teams")
     teams = TeamsClient(webhook_url=config.teams_webhook_url)
-    teams.post_card(
-        body=[
-            {
-                "type": "TextBlock",
-                "text": "Manco AI smoke test",
-                "weight": "Bolder",
-                "size": "Medium",
-                "wrap": True,
-            },
-            {
-                "type": "TextBlock",
-                "text": f"**{issue.key}** — {issue.summary}",
-                "wrap": True,
-            },
-            {
-                "type": "FactSet",
-                "facts": [
-                    {"title": "Status:", "value": issue.status},
-                    {
-                        "title": "Assignee:",
-                        "value": issue.assignee or "Unassigned",
-                    },
-                ],
-            },
-            {
-                "type": "TextBlock",
-                "text": "**AI summary**",
-                "weight": "Bolder",
-                "wrap": True,
-                "spacing": "Medium",
-            },
-            {
-                "type": "TextBlock",
-                "text": ai_text,
-                "wrap": True,
-            },
-            {
-                "type": "TextBlock",
-                "text": f"Tokens: {input_tokens} in / {output_tokens} out",
-                "isSubtle": True,
-                "size": "Small",
-                "wrap": True,
-                "spacing": "Medium",
-            },
-        ],
-        actions=[
-            {
-                "type": "Action.OpenUrl",
-                "title": "Open in Jira",
-                "url": issue.url,
-            }
-        ],
+
+    def esc(value: str) -> str:
+        return html.escape(value or "")
+
+    ai_html = esc(ai_text).replace("\n", "<br>")
+    message_html = (
+        f"<b>{esc(issue.key)}</b> &mdash; {esc(issue.summary)}<br><br>"
+        f"<b>Status:</b> {esc(issue.status)}<br>"
+        f"<b>Assignee:</b> {esc(issue.assignee or 'Unassigned')}<br><br>"
+        f"<b>AI summary</b><br>{ai_html}<br><br>"
+        f'<a href="{esc(issue.url)}">Open in Jira</a><br>'
+        f"<i>Tokens: {input_tokens} in / {output_tokens} out</i>"
     )
+    teams.post_message(title="Manco AI smoke test", message_html=message_html)
