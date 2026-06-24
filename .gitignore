@@ -1,0 +1,26 @@
+.env
+.env.*
+!.env.example
+
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+.venv/
+venv/
+env/
+
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+.DS_Store
+*.egg-info/
+build/
+dist/
+
+# Lambda packaging artefacts
+.aws-sam/
+build_lambda/
+deployment.zip
