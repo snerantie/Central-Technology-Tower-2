@@ -30,28 +30,64 @@ SMOKE_TEST_ISSUE_KEY=PROJ-1
 
 ---
 
-## 2. Microsoft Teams Workflow webhook
+## 2. Microsoft Teams webhook (via Power Automate)
 
-The legacy "Incoming Webhook" connector is being retired. The
-replacement is a **Power Automate Workflow** that's free in Teams.
+We use a Power Automate flow to receive a webhook POST and post the
+content into a Teams channel. This works on basic M365 with no extra
+licences.
 
-1. In Microsoft Teams, open the channel you want the bot to post to
-   (e.g. create one called `manco-ai-assistant`).
-2. Click the `...` menu next to the channel name → **Workflows**.
-3. Search for **Post to a channel when a webhook request is received**
-   and click it.
-4. Sign in if prompted, accept the connections, and click **Next**.
-5. Confirm the team and channel, then click **Add workflow**.
-6. Teams shows you an HTTPS URL — **copy it**. This is your webhook URL.
-7. Paste into `.env`:
+1. Open **<https://make.powerautomate.com>** and sign in with your work
+   account.
+2. In the left sidebar click **Create**.
+3. Click **Instant cloud flow**.
+4. In the dialog: leave the name blank for now (we'll set it after) and
+   under "Choose how to trigger this flow" search for `Teams webhook`.
+5. Pick **When a Teams webhook request is received** (Microsoft Teams
+   icon — standard connector, no premium licence required).
+6. Click **Create**.
+7. The trigger card opens. Click **Use sample payload to generate
+   schema** and paste:
+   ```json
+   {
+     "title": "Hello",
+     "message_html": "Test message"
+   }
+   ```
+   Click **Done**. (This tells the flow what fields to expect.)
+8. Set **Who can trigger the flow?** to **Anyone**.
+9. Click **+ New step** below the trigger.
+10. In the action search, type `post message in a chat` and pick
+    **Post message in a chat or channel** (Microsoft Teams).
+11. Configure:
+    - **Post as:** `Flow bot`
+    - **Post in:** `Channel`
+    - **Team:** select your team
+    - **Channel:** select your channel
+    - **Message:** click in the body area, switch to the **HTML** tab
+      (the `</>` icon in the formatting toolbar), and paste:
+      ```
+      <strong>{title}</strong><br><br>{message_html}
+      ```
+      Now replace each placeholder with the dynamic content from the
+      trigger:
+        - Highlight `{title}` and from the dynamic-content panel on the
+          right, click **title**.
+        - Highlight `{message_html}` and click **message_html**.
+12. At the top right click **Save**.
+13. Rename the flow: click the flow name in the top-left breadcrumbs,
+    set it to `Manco AI Webhook`.
+14. Click on the trigger ("When a Teams webhook request is received") to
+    expand it. The HTTPS POST URL is shown there. Click the copy icon
+    next to the URL.
+15. Paste it into `.env`:
 
 ```
 TEAMS_WEBHOOK_URL=https://prod-XX.westeurope.logic.azure.com:443/workflows/...
 ```
 
-> **Note:** the workflow expects a Teams message envelope containing an
-> Adaptive Card. The `TeamsClient` in this repo already produces that
-> shape, so no further configuration is needed.
+> **Sanity check:** in the left sidebar click **My flows**. Your flow
+> should be listed and its status should be **On**. If it shows **Off**,
+> click it and toggle it on.
 
 ---
 
