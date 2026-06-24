@@ -28,8 +28,14 @@ class Config:
     jira_email: str
     jira_api_token: str
 
-    # --- Microsoft Teams (Workflow webhook) ---
-    teams_webhook_url: str
+    # --- Microsoft Graph (Entra ID app) ---
+    graph_tenant_id: str
+    graph_client_id: str
+    graph_client_secret: str
+
+    # --- Email delivery ---
+    email_from: str
+    email_to: tuple[str, ...]
 
     # --- AWS Bedrock ---
     aws_region: str
@@ -52,11 +58,22 @@ class Config:
                 raise ConfigError(f"Missing required environment variable: {key}")
             return value
 
+        email_to_raw = required("EMAIL_TO")
+        email_to = tuple(
+            addr.strip() for addr in email_to_raw.split(",") if addr.strip()
+        )
+        if not email_to:
+            raise ConfigError("EMAIL_TO must contain at least one address.")
+
         return cls(
             jira_base_url=required("JIRA_BASE_URL").rstrip("/"),
             jira_email=required("JIRA_EMAIL"),
             jira_api_token=required("JIRA_API_TOKEN"),
-            teams_webhook_url=required("TEAMS_WEBHOOK_URL"),
+            graph_tenant_id=required("GRAPH_TENANT_ID"),
+            graph_client_id=required("GRAPH_CLIENT_ID"),
+            graph_client_secret=required("GRAPH_CLIENT_SECRET"),
+            email_from=required("EMAIL_FROM"),
+            email_to=email_to,
             aws_region=os.environ.get("AWS_REGION", "us-east-1").strip(),
             bedrock_model_id=os.environ.get(
                 "BEDROCK_MODEL_ID", "us.amazon.nova-lite-v1:0"
